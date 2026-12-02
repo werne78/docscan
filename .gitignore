@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+tessdata/
+vendor/
+runtime/
+config.json
+*.egg-info/
+dist/
+build/

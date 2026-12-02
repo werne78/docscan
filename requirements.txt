@@ -1,0 +1,14 @@
+# Pinned runtime dependencies for DocScan (Windows x64 binary wheels, zero AGPL)
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+httpx==0.29.0
+watchdog==7.1.1
+pypdfium2==5.15.2
+ocrmypdf==17.14.2
+pikepdf==10.18.3
+fpdf2==2.9.0
+img2pdf==0.6.3
+pdfminer.six==20260107
+python-multipart==0.0.34
+pillow==13.0.0

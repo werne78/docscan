@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocScan — Local Document Processor</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">DS</div>
+        <div>
+          <h1>DocScan</h1>
+          <span class="subtitle">100% Local &amp; Private</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-view="dashboard">
+          <span>Dashboard</span>
+          <span class="badge" id="nav-active-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="review">
+          <span>Review Queue</span>
+          <span class="badge badge-warn" id="nav-review-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="history">
+          <span>Filed Archive</span>
+          <span class="badge badge-ok" id="nav-filed-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="settings">
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="status-card" id="sidebar-health">
+        <div class="status-title">System Status</div>
+        <div class="status-row"><span>Watcher</span><span class="dot" id="dot-watcher"></span></div>
+        <div class="status-row"><span>OCR (Tesseract)</span><span class="dot" id="dot-ocr"></span></div>
+        <div class="status-row"><span>Strata LLM</span><span class="dot" id="dot-strata"></span></div>
+        <div class="status-meta" id="sidebar-strata-url">Server: —</div>
+        <div class="status-meta" id="sidebar-model-name">Model: —</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- DASHBOARD VIEW -->
+      <section class="view active" id="view-dashboard">
+        <header class="view-header">
+          <div>
+            <h2>Dashboard</h2>
+            <p class="muted" id="dashboard-paths">Watch folder: —</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-scan-now">Scan Watch Folder Now</button>
+            <label class="btn btn-primary" for="file-upload-input">Upload PDF</label>
+            <input type="file" id="file-upload-input" accept=".pdf,application/pdf" multiple hidden />
+          </div>
+        </header>
+
+        <div id="health-banner" class="banner hidden"></div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">In Progress / Queued</div>
+            <div class="stat-value" id="stat-active">0</div>
+          </div>
+          <div class="stat-card stat-warn">
+            <div class="stat-label">Needs Review</div>
+            <div class="stat-value" id="stat-review">0</div>
+          </div>
+          <div class="stat-card stat-ok">
+            <div class="stat-label">Filed</div>
+            <div class="stat-value" id="stat-filed">0</div>
+          </div>
+          <div class="stat-card stat-err">
+            <div class="stat-label">Failed</div>
+            <div class="stat-value" id="stat-failed">0</div>
+          </div>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-inner">
+            <strong>Drop scanned PDFs here</strong> to process immediately, or place them in your watch folder.
+          </div>
+        </div>
+
+        <div class="split-dashboard">
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Documents</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Original File</th>
+                    <th>Extracted</th>
+                    <th>Confidence</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-docs-body">
+                  <tr><td colspan="5" class="empty">No documents processed yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Activity Log</h3>
+            </div>
+            <ul class="event-list" id="event-list">
+              <li class="empty">No events yet.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- REVIEW QUEUE VIEW -->
+      <section class="view" id="view-review">
+        <header class="view-header">
+          <div>
+            <h2>Review Queue</h2>
+            <p class="muted">Inspect low-confidence or incomplete extractions, edit fields, and approve filing.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-refresh-review">Refresh</button>
+          </div>
+        </header>
+
+        <div class="review-layout">
+          <div class="review-list card">
+            <div class="card-header"><h3>Waiting for Review</h3></div>
+            <div id="review-queue-items" class="queue-items">
+              <div class="empty">All caught up — no documents waiting for review.</div>
+            </div>
+          </div>
+
+          <div class="review-detail card" id="review-detail-panel">
+            <div class="empty-detail" id="review-empty-state">
+              Select a document from the left to inspect its PDF preview and extracted fields.
+            </div>
+
+            <div class="review-workspace hidden" id="review-workspace">
+              <div class="pdf-pane">
+                <div class="pane-header">
+                  <strong id="review-doc-title">document.pdf</strong>
+                  <span class="pill" id="review-doc-pages">0 pages</span>
+                </div>
+                <iframe id="review-pdf-frame" title="PDF Preview"></iframe>
+              </div>
+
+              <div class="meta-pane">
+                <div id="review-reason-box" class="alert-box hidden"></div>
+                <div id="review-reasoning-box" class="note-box hidden"></div>
+
+                <form id="review-form" class="form-grid">
+                  <label>
+                    <span>Document Date (YYYY-MM-DD)</span>
+                    <input type="text" id="rf-date" placeholder="2026-11-25" />
+                  </label>
+                  <label>
+                    <span>Category</span>
+                    <select id="rf-category"></select>
+                  </label>
+                  <label>
+                    <span>Sender</span>
+                    <input type="text" id="rf-sender" placeholder="e.g. Allianz, Telekom" />
+                  </label>
+                  <label>
+                    <span>Document Type</span>
+                    <input type="text" id="rf-type" placeholder="e.g. Rechnung, Invoice" />
+                  </label>
+                  <label class="full-span">
+                    <span>Subject (2–5 words)</span>
+                    <input type="text" id="rf-subject" placeholder="e.g. KFZ Versicherung Beitrag" />
+                  </label>
+                  <label class="full-span">
+                    <span>Summary</span>
+                    <textarea id="rf-summary" rows="2"></textarea>
+                  </label>
+                  <div class="full-span dest-preview">
+                    <div class="dest-label">Destination Path Preview</div>
+                    <code id="rf-dest-preview">—</code>
+                  </div>
+
+                  <div class="full-span form-actions">
+                    <button type="submit" class="btn btn-primary" id="btn-approve-file">Approve &amp; File PDF</button>
+                    <button type="button" class="btn btn-secondary" id="btn-rerun-llm">Re-run LLM</button>
+                    <button type="button" class="btn btn-danger-outline" id="btn-dismiss-doc">Dismiss</button>
+                  </div>
+                </form>
+
+                <details class="ocr-drawer">
+                  <summary>View Extracted OCR Text</summary>
+                  <pre id="rf-ocr-text"></pre>
+                </details>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FILED ARCHIVE VIEW -->
+      <section class="view" id="view-history">
+        <header class="view-header">
+          <div>
+            <h2>Filed Archive</h2>
+            <p class="muted">Search filed documents across metadata and embedded OCR text.</p>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="filter-bar">
+            <input type="search" id="history-search" placeholder="Search sender, subject, summary, OCR text, or filename..." />
+            <select id="history-category">
+              <option value="">All Categories</option>
+            </select>
+            <select id="history-status">
+              <option value="filed">Filed</option>
+              <option value="">All Statuses</option>
+              <option value="needs_review">Needs Review</option>
+              <option value="failed">Failed</option>
+              <option value="dismissed">Dismissed</option>
+            </select>
+            <button class="btn btn-secondary" id="btn-history-search">Search</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th>Sender &amp; Subject</th>
+                  <th>Filed Location</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="history-body">
+                <tr><td colspan="6" class="empty">No documents found.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section class="view" id="view-settings">
+        <header class="view-header">
+          <div>
+            <h2>Settings</h2>
+            <p class="muted">All settings are stored locally in <code>config.json</code>. No data leaves your machine.</p>
+          </div>
+        </header>
+
+        <form id="settings-form" class="settings-grid">
+          <div class="card">
+            <h3>Folders &amp; Filing Templates</h3>
+            <div class="form-grid">
+              <label class="full-span">
+                <span>Watch Folder (Incoming Scans)</span>
+                <input type="text" id="cfg-watch-dir" />
+              </label>
+              <label class="full-span">
+                <span>Output Root Folder (Filed Searchable PDFs)</span>
+                <input type="text" id="cfg-output-dir" />
+              </label>
+              <label>
+                <span>Subfolder Template</span>
+                <input type="text" id="cfg-folder-template" />
+              </label>
+              <label>
+                <span>Filename Template</span>
+                <input type="text" id="cfg-filename-template" />
+              </label>
+              <div class="full-span help-text">
+                Placeholders: <code>{category}</code>, <code>{year}</code>, <code>{month}</code>, <code>{date}</code>, <code>{sender}</code>, <code>{subject}</code>, <code>{document_type}</code>, <code>{language}</code>
+              </div>
+              <label class="full-span">
+                <span>Categories (one per line)</span>
+                <textarea id="cfg-categories" rows="6"></textarea>
+              </label>
+              <label class="checkbox-row full-span">
+                <input type="checkbox" id="cfg-delete-original" />
+                <span>Delete original PDF from watch folder after searchable PDF is safely written</span>
+              </label>
+              <label class="checkbox-row full-span">
+                <input type="checkbox" id="cfg-auto-watch" />
+                <span>Automatically watch input folder in background</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Strata LLM &amp; OCR</h3>
+            <div class="form-grid">
+              <label>
+                <span>Strata Host / IP Address</span>
+                <input type="text" id="cfg-strata-host" placeholder="127.0.0.1 or 192.168.1.50" />
+              </label>
+              <label>
+                <span>Strata Port</span>
+                <input type="number" id="cfg-strata-port" min="1" max="65535" placeholder="8080" />
+              </label>
+              <label class="full-span">
+                <span>Strata API Key (optional)</span>
+                <div class="inline-field">
+                  <input type="password" id="cfg-strata-api-key" placeholder="Leave blank if Strata does not require a key" autocomplete="off" />
+                  <button type="button" class="btn btn-secondary" id="btn-test-strata">Test &amp; Load Models</button>
+                </div>
+              </label>
+              <div id="strata-test-result" class="full-span help-text"></div>
+              <label>
+                <span>Strata Model (optional — blank for auto)</span>
+                <input type="text" id="cfg-strata-model" list="strata-model-list" placeholder="Auto-detect from /v1/models" />
+                <datalist id="strata-model-list"></datalist>
+              </label>
+              <label>
+                <span>Auto-File Confidence Threshold (0.0 – 1.0)</span>
+                <input type="number" id="cfg-confidence" min="0" max="1" step="0.05" />
+              </label>
+              <label>
+                <span>OCR Languages (Tesseract codes)</span>
+                <input type="text" id="cfg-ocr-languages" placeholder="deu+eng" />
+              </label>
+              <label>
+                <span>LLM Timeout (seconds)</span>
+                <input type="number" id="cfg-strata-timeout" min="15" max="1200" />
+              </label>
+              <label class="checkbox-row full-span">
+                <input type="checkbox" id="cfg-ocr-deskew" />
+                <span>Auto-deskew crooked scans</span>
+              </label>
+              <label class="checkbox-row full-span">
+                <input type="checkbox" id="cfg-ocr-rotate" />
+                <span>Auto-rotate sideways/upside-down pages</span>
+              </label>
+              <label class="checkbox-row full-span">
+                <input type="checkbox" id="cfg-ocr-skip-text" />
+                <span>Skip OCR on pages that already contain digital text</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="full-span form-actions">
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+            <span id="settings-save-status" class="muted"></span>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- SIMPLE PDF PREVIEW MODAL FOR ARCHIVE -->
+  <div class="modal hidden" id="pdf-modal">
+    <div class="modal-backdrop" id="pdf-modal-close"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <strong id="modal-title">Document Preview</strong>
+        <button class="btn btn-secondary" id="modal-close-btn">Close</button>
+      </div>
+      <iframe id="modal-pdf-frame" title="Filed PDF Preview"></iframe>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
