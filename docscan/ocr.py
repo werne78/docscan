@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pypdfium2 as pdfium
 
-from docscan.config import AppConfig, find_ghostscript_exe, find_tesseract_exe, inject_tool_paths
+from docscan.config import AppConfig, find_tesseract_exe, inject_tool_paths
 
 
 class OCRError(RuntimeError):
@@ -52,7 +52,6 @@ def list_tesseract_languages(tesseract_exe: str | None) -> list[str]:
 def check_ocr_environment(cfg: AppConfig) -> dict:
     tools = inject_tool_paths(cfg)
     tess = tools["tesseract"] or find_tesseract_exe(cfg.tesseract_path)
-    gs = tools["ghostscript"] or find_ghostscript_exe(cfg.ghostscript_path)
     langs = list_tesseract_languages(tess)
     requested = [l.strip() for l in cfg.ocr_languages.split("+") if l.strip()]
     missing_langs = [l for l in requested if l not in langs] if tess else requested
@@ -68,8 +67,6 @@ def check_ocr_environment(cfg: AppConfig) -> dict:
     return {
         "tesseract_path": tess,
         "tesseract_ok": bool(tess),
-        "ghostscript_path": gs,
-        "ghostscript_ok": bool(gs),
         "ocrmypdf_ok": ocrmypdf_ok,
         "installed_languages": langs,
         "requested_languages": requested,

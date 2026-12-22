@@ -53,6 +53,35 @@ Once set up, the entire folder is **fully portable** — you can move or copy it
 
 ---
 
+## Project Layout
+
+```text
+docscan/
+├── setup.bat             # One-time portable installer (creates runtime/, vendor/, tessdata/, data/)
+├── start.bat             # Launches DocScan locally on http://127.0.0.1:8765
+├── run.py                # Application entry point
+├── requirements.txt      # Pinned runtime dependencies (binary wheels, no AGPL)
+├── pyproject.toml        # Project metadata and pytest configuration
+├── scripts/setup.ps1     # SHA-256-verified downloader & portable environment builder
+├── docscan/              # Backend modules (OCR, llama.cpp client, filing, watcher, SQLite, API)
+├── web/                  # Local Web UI (vanilla HTML/CSS/JS, zero external CDNs)
+└── tests/                # Automated unit & integration tests (pytest)
+```
+
+Folders created locally by `setup.bat` / at runtime (ignored by Git):
+- `runtime/` — Standalone Python 3.14 runtime and installed packages
+- `vendor/tesseract/` — Portable Tesseract OCR binaries (`tesseract.exe` + DLLs)
+- `tessdata/` — German (`deu`), English (`eng`), and orientation (`osd`) OCR models
+- `data/` & `config.json` — Local SQLite database, staging directory, default inbox/filed folders, and user settings
+
+## Development & Tests
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+---
+
 ## Open-Source Licenses
 DocScan itself is released under the [MIT License](LICENSE). All downloaded runtime components are open source with permissive or weak-copyleft licenses (no AGPL dependencies):
 - **Python 3.14** (PSF-2.0), **SQLite** (Public Domain)

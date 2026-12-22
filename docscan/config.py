@@ -84,7 +84,6 @@ class AppConfig(BaseModel):
     ocr_skip_text: bool = Field(default=True)
 
     tesseract_path: str = Field(default="", description="Optional explicit path to tesseract.exe")
-    ghostscript_path: str = Field(default="", description="Optional explicit path to gswin64c.exe")
 
     delete_original_after_filing: bool = Field(default=True)
     max_ocr_chars_for_llm: int = Field(default=12000, ge=1000, le=60000)
@@ -181,41 +180,19 @@ def find_tesseract_exe(configured_path: str = "", base_dir: Path | None = None) 
     return None
 
 
-def find_ghostscript_exe(configured_path: str = "") -> str | None:
-    if configured_path and Path(configured_path).is_file():
-        return str(Path(configured_path).resolve())
-    for name in ("gswin64c", "gswin32c", "gs"):
-        found = shutil.which(name)
-        if found:
-            return found
-    gs_root = Path(r"C:\Program Files\gs")
-    if gs_root.is_dir():
-        versions = sorted(gs_root.glob("gs*"), reverse=True)
-        for v in versions:
-            exe = v / "bin" / "gswin64c.exe"
-            if exe.is_file():
-                return str(exe)
-    return None
-
-
 def inject_tool_paths(cfg: AppConfig) -> dict[str, str | None]:
-    """Ensure detected Tesseract, Ghostscript, and local tessdata are configured for OCRmyPDF."""
+    """Ensure detected Tesseract and local tessdata are configured for OCRmyPDF."""
     tess = find_tesseract_exe(cfg.tesseract_path)
-    gs = find_ghostscript_exe(cfg.ghostscript_path)
     current_path = os.environ.get("PATH", "")
     parts = current_path.split(os.pathsep) if current_path else []
-    changed = False
-    for exe in (tess, gs):
-        if exe:
-            parent = str(Path(exe).parent)
-            if parent not in parts:
-                parts.insert(0, parent)
-                changed = True
-    if changed:
-        os.environ["PATH"] = os.pathsep.join(parts)
+    if tess:
+        parent = str(Path(tess).parent)
+        if parent not in parts:
+            parts.insert(0, parent)
+            os.environ["PATH"] = os.pathsep.join(parts)
 
     local_tessdata = get_project_root() / "tessdata"
     if local_tessdata.is_dir() and any(local_tessdata.glob("*.traineddata")):
         os.environ["TESSDATA_PREFIX"] = str(local_tessdata)
 
-    return {"tesseract": tess, "ghostscript": gs}
+    return {"tesseract": tess}
