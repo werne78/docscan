@@ -21,7 +21,7 @@ from docscan.config import (
     save_config,
 )
 from docscan.database import Database
-from docscan.llm import LLMError, check_strata_connection
+from docscan.llm import LLMError, check_llm_connection
 from docscan.ocr import check_ocr_environment
 from docscan.pipeline import DocScanPipeline
 from docscan.watcher import FolderWatcher
@@ -90,18 +90,18 @@ def create_app(
     def get_health() -> dict[str, Any]:
         current = pipeline.get_config()
         ocr_env = check_ocr_environment(current)
-        strata = check_strata_connection(
-            current.strata_host,
-            current.strata_port,
-            api_key=current.strata_api_key,
+        llm_status = check_llm_connection(
+            current.llm_host,
+            current.llm_port,
+            api_key=current.llm_api_key,
         )
-        configured_model = (current.strata_model or "").strip()
-        available_models = strata.get("models", [])
+        configured_model = (current.llm_model or "").strip()
+        available_models = llm_status.get("models", [])
         if configured_model and configured_model.lower() != "auto":
-            model_available = configured_model in available_models if available_models else bool(strata["ok"])
+            model_available = configured_model in available_models if available_models else bool(llm_status["ok"])
             effective_model = configured_model
         else:
-            model_available = bool(strata["ok"] and available_models)
+            model_available = bool(llm_status["ok"] and available_models)
             effective_model = available_models[0] if available_models else "auto"
 
         return {
@@ -110,8 +110,8 @@ def create_app(
             "watch_dir": str(pipeline.watch_dir),
             "output_dir": str(pipeline.output_dir),
             "ocr": ocr_env,
-            "strata": {
-                **strata,
+            "llm": {
+                **llm_status,
                 "configured_model": configured_model,
                 "effective_model": effective_model,
                 "model_available": model_available,
@@ -248,17 +248,17 @@ def create_app(
             watcher.reload(new_cfg.auto_watch)
         return new_cfg.model_dump()
 
-    @app.get("/api/strata/test")
-    def strata_test(
+    @app.get("/api/llm/test")
+    def llm_test(
         host: str | None = Query(default=None),
         port: int | None = Query(default=None, ge=1, le=65535),
         api_key: str | None = Query(default=None),
     ) -> dict[str, Any]:
         current = pipeline.get_config()
-        target_host = host if host is not None else current.strata_host
-        target_port = port if port is not None else current.strata_port
-        target_key = api_key if api_key is not None else current.strata_api_key
-        return check_strata_connection(target_host, target_port, api_key=target_key)
+        target_host = host if host is not None else current.llm_host
+        target_port = port if port is not None else current.llm_port
+        target_key = api_key if api_key is not None else current.llm_api_key
+        return check_llm_connection(target_host, target_port, api_key=target_key)
 
     web_dir = get_project_root() / "web"
     if web_dir.is_dir():

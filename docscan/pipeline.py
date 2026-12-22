@@ -225,14 +225,14 @@ class DocScanPipeline:
             ocr_text=ocr_result.text,
             page_count=ocr_result.page_count,
         )
-        model_label = cfg.strata_model.strip() or "Strata (auto model)"
+        model_label = cfg.llm_model.strip() or "llama.cpp (auto model)"
         self.db.add_event(
             "info",
             f"OCR finished ({ocr_result.page_count} page(s), {len(ocr_result.text)} chars). Calling {model_label}...",
             document_id=doc_id,
         )
 
-        # Call Strata LLM
+        # Call llama.cpp LLM
         llm_input = extract_text_for_llm(ocr_result.text, max_chars=cfg.max_ocr_chars_for_llm)
         try:
             meta, raw_json = self.llm_extractor(llm_input, doc["original_filename"], cfg)
@@ -339,7 +339,7 @@ class DocScanPipeline:
         return result or doc
 
     def rerun_llm(self, doc_id: str) -> dict[str, Any]:
-        """Re-run Strata LLM extraction on already-extracted OCR text and keep document in Review Queue."""
+        """Re-run llama.cpp LLM extraction on already-extracted OCR text and keep document in Review Queue."""
         doc = self.db.get_document(doc_id)
         if not doc:
             raise KeyError(f"Document not found: {doc_id}")
@@ -349,7 +349,7 @@ class DocScanPipeline:
 
         cfg = self.get_config()
         llm_input = extract_text_for_llm(ocr_text, max_chars=cfg.max_ocr_chars_for_llm)
-        model_label = cfg.strata_model.strip() or "Strata (auto model)"
+        model_label = cfg.llm_model.strip() or "llama.cpp (auto model)"
         self.db.add_event("info", f"Re-running LLM ({model_label})...", document_id=doc_id)
         meta, raw_json = self.llm_extractor(llm_input, doc["original_filename"], cfg)
         _, reasons = should_auto_file(meta, cfg, ocr_text)

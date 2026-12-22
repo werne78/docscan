@@ -1,4 +1,4 @@
-"""Tests for Strata (OpenAI-compatible) LLM client, URL handling, and JSON parsing."""
+"""Tests for llama.cpp (OpenAI-compatible) LLM client, URL handling, and JSON parsing."""
 
 from __future__ import annotations
 
@@ -6,21 +6,21 @@ import json
 
 import httpx
 
-from docscan.config import AppConfig, build_strata_base_url
+from docscan.config import AppConfig, build_llm_base_url
 from docscan.llm import (
     build_json_schema,
-    check_strata_connection,
+    check_llm_connection,
     extract_metadata,
     parse_llm_response,
 )
 
 
-def test_build_strata_base_url_variants() -> None:
-    assert build_strata_base_url("192.168.1.50", 8080) == "http://192.168.1.50:8080"
-    assert build_strata_base_url("http://192.168.1.50", 8085) == "http://192.168.1.50:8085"
-    assert build_strata_base_url("https://strata.local", 8443) == "https://strata.local:8443"
-    assert build_strata_base_url("http://10.0.0.5:9000/v1", 8080) == "http://10.0.0.5:9000"
-    assert build_strata_base_url("::1", 8080) == "http://[::1]:8080"
+def test_build_llm_base_url_variants() -> None:
+    assert build_llm_base_url("127.0.0.1", 8080) == "http://127.0.0.1:8080"
+    assert build_llm_base_url("http://192.168.1.50", 8085) == "http://192.168.1.50:8085"
+    assert build_llm_base_url("https://llama.local", 8443) == "https://llama.local:8443"
+    assert build_llm_base_url("http://10.0.0.5:9000/v1", 8080) == "http://10.0.0.5:9000"
+    assert build_llm_base_url("::1", 8080) == "http://[::1]:8080"
 
 
 def test_parse_llm_response_handles_thinking_fences_and_normalization() -> None:
@@ -45,19 +45,19 @@ def test_parse_llm_response_handles_thinking_fences_and_normalization() -> None:
     assert meta.date == "2026-01-19"
 
 
-def test_extract_metadata_with_mocked_strata() -> None:
+def test_extract_metadata_with_mocked_llamacpp() -> None:
     cfg = AppConfig(
-        strata_host="192.168.1.50",
-        strata_port=8085,
-        strata_api_key="secret-token",
-        strata_model="qwen-flash-next",
+        llm_host="127.0.0.1",
+        llm_port=8080,
+        llm_api_key="secret-token",
+        llm_model="unsloth/gemma-4-12b-it-GGUF:UD-Q4_K_XL",
     )
 
     def handler(request: httpx.Request) -> httpx.Response:
-        assert str(request.url) == "http://192.168.1.50:8085/v1/chat/completions"
+        assert str(request.url) == "http://127.0.0.1:8080/v1/chat/completions"
         assert request.headers.get("authorization") == "Bearer secret-token"
         payload = json.loads(request.content.decode("utf-8"))
-        assert payload["model"] == "qwen-flash-next"
+        assert payload["model"] == "unsloth/gemma-4-12b-it-GGUF:UD-Q4_K_XL"
         assert payload["response_format"]["type"] == "json_schema"
         assert payload["response_format"]["json_schema"]["schema"] == build_json_schema(cfg.categories)
         return httpx.Response(
@@ -97,17 +97,17 @@ def test_extract_metadata_with_mocked_strata() -> None:
 
 
 def test_extract_metadata_auto_discovers_model_and_falls_back_on_response_format() -> None:
-    cfg = AppConfig(strata_host="10.0.0.12", strata_port=8080, strata_model="")
+    cfg = AppConfig(llm_host="10.0.0.12", llm_port=8080, llm_model="")
     seen_calls: list[tuple[str, str | None]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/models":
             seen_calls.append(("models", None))
-            return httpx.Response(200, json={"data": [{"id": "qwen3.8-flash-next"}]})
+            return httpx.Response(200, json={"data": [{"id": "gemma-4-12b-it.gguf"}]})
 
         assert request.url.path == "/v1/chat/completions"
         payload = json.loads(request.content.decode("utf-8"))
-        assert payload["model"] == "qwen3.8-flash-next"
+        assert payload["model"] == "gemma-4-12b-it.gguf"
         rf = payload.get("response_format", {}).get("type") if "response_format" in payload else None
         seen_calls.append(("chat", rf))
 
@@ -149,15 +149,15 @@ def test_extract_metadata_auto_discovers_model_and_falls_back_on_response_format
     assert meta.category == "Invoices"
 
 
-def test_strata_connection_lists_models() -> None:
+def test_llm_connection_lists_models() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
-        assert str(request.url) == "http://192.168.1.99:8080/v1/models"
+        assert str(request.url) == "http://127.0.0.1:8080/v1/models"
         return httpx.Response(200, json={"data": [{"id": "model-a"}, {"id": "model-b"}]})
 
     transport = httpx.MockTransport(handler)
     with httpx.Client(transport=transport) as client:
-        res = check_strata_connection("192.168.1.99", 8080, client=client)
+        res = check_llm_connection("127.0.0.1", 8080, client=client)
 
     assert res["ok"] is True
-    assert res["base_url"] == "http://192.168.1.99:8080"
+    assert res["base_url"] == "http://127.0.0.1:8080"
     assert res["models"] == ["model-a", "model-b"]

@@ -19,9 +19,9 @@ def test_api_config_stats_and_preview_path(tmp_path: Path) -> None:
         cfg_resp = client.get("/api/config")
         assert cfg_resp.status_code == 200
         cfg = cfg_resp.json()
-        assert cfg["strata_host"] == "127.0.0.1"
-        assert cfg["strata_port"] == 8080
-        assert cfg["strata_model"] == ""
+        assert cfg["llm_host"] == "127.0.0.1"
+        assert cfg["llm_port"] == 8080
+        assert cfg["llm_model"] == ""
         assert cfg["ocr_languages"] == "deu+eng"
 
         preview = client.post(
@@ -37,21 +37,21 @@ def test_api_config_stats_and_preview_path(tmp_path: Path) -> None:
         dest = preview.json()["destination_path"]
         assert dest.endswith(r"Housing\2026\2026-08-19_Stadtwerke_Strom-Jahresabrechnung.pdf")
 
-        # Update Strata IP, port, model, and threshold via PUT
-        cfg["strata_host"] = "192.168.1.42"
-        cfg["strata_port"] = 8085
-        cfg["strata_model"] = "qwen3.8-flash-next"
+        # Update llama.cpp IP, port, model, and threshold via PUT
+        cfg["llm_host"] = "192.168.1.42"
+        cfg["llm_port"] = 8085
+        cfg["llm_model"] = "unsloth/gemma-4-12b-it-GGUF:UD-Q4_K_XL"
         cfg["confidence_threshold"] = 0.75
         put_resp = client.put("/api/config", json=cfg)
         assert put_resp.status_code == 200
         saved = put_resp.json()
-        assert saved["strata_host"] == "192.168.1.42"
-        assert saved["strata_port"] == 8085
-        assert saved["strata_model"] == "qwen3.8-flash-next"
+        assert saved["llm_host"] == "192.168.1.42"
+        assert saved["llm_port"] == 8085
+        assert saved["llm_model"] == "unsloth/gemma-4-12b-it-GGUF:UD-Q4_K_XL"
         assert saved["confidence_threshold"] == 0.75
 
-        # Static web UI index served cleanly with Strata controls
+        # Static web UI index served cleanly with llama.cpp controls
         ui = client.get("/")
         assert ui.status_code == 200
         assert "DocScan" in ui.text
-        assert "Strata LLM" in ui.text
+        assert "llama.cpp LLM" in ui.text

@@ -1,4 +1,4 @@
-"""Strata (OpenAI-compatible) LLM metadata extraction with JSON Schema output and fallback."""
+"""llama.cpp (llama-server OpenAI-compatible) LLM metadata extraction with JSON Schema output and fallback."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, Field
 
-from docscan.config import AppConfig, build_strata_base_url
+from docscan.config import AppConfig, build_llm_base_url
 
 
 class LLMError(RuntimeError):
-    """Raised when Strata inference fails or returns unusable data."""
+    """Raised when llama.cpp inference fails or returns unusable data."""
 
 
 class ExtractedMetadata(BaseModel):
@@ -103,7 +103,7 @@ def _strip_thinking_and_fences(raw: str) -> str:
 
 
 def parse_llm_response(raw_content: str, categories: list[str]) -> ExtractedMetadata:
-    """Parse and normalize the JSON content returned by Strata."""
+    """Parse and normalize the JSON content returned by llama.cpp."""
     cleaned = _strip_thinking_and_fences(raw_content)
     try:
         data = json.loads(cleaned)
@@ -140,14 +140,14 @@ def parse_llm_response(raw_content: str, categories: list[str]) -> ExtractedMeta
     return ExtractedMetadata.model_validate(data)
 
 
-def fetch_strata_models(
+def fetch_llm_models(
     base_url: str,
     *,
     api_key: str = "",
     client: httpx.Client | None = None,
     timeout: float = 5.0,
 ) -> list[str]:
-    """Query GET /v1/models on Strata and return available model IDs."""
+    """Query GET /v1/models on llama.cpp (llama-server) and return available model IDs."""
     url = f"{base_url.rstrip('/')}/v1/models"
     owns_client = client is None
     http = client or httpx.Client(timeout=timeout)
@@ -176,19 +176,19 @@ def fetch_strata_models(
 
 
 def _resolve_model_id(cfg: AppConfig, base_url: str, http: httpx.Client) -> str:
-    configured = (cfg.strata_model or "").strip()
+    configured = (cfg.llm_model or "").strip()
     if configured and configured.lower() != "auto":
         return configured
 
     try:
-        models = fetch_strata_models(base_url, api_key=cfg.strata_api_key, client=http)
+        models = fetch_llm_models(base_url, api_key=cfg.llm_api_key, client=http)
     except httpx.HTTPError as exc:
-        raise LLMError(f"Failed to query available models from Strata at {base_url}/v1/models: {exc}") from exc
+        raise LLMError(f"Failed to query available models from llama.cpp at {base_url}/v1/models: {exc}") from exc
 
     if not models:
         raise LLMError(
-            f"No Strata model is configured and {base_url}/v1/models returned no available models. "
-            "Configure a model name in Settings or load a model in Strata."
+            f"No model is configured and {base_url}/v1/models returned no available models. "
+            "Configure a model name in Settings or ensure llama-server has loaded a model."
         )
     return models[0]
 
@@ -223,13 +223,13 @@ def extract_metadata(
     *,
     client: httpx.Client | None = None,
 ) -> tuple[ExtractedMetadata, str]:
-    """Call Strata OpenAI-compatible /v1/chat/completions to extract document metadata."""
-    base_url = build_strata_base_url(cfg.strata_host, cfg.strata_port)
+    """Call llama.cpp OpenAI-compatible /v1/chat/completions to extract document metadata."""
+    base_url = build_llm_base_url(cfg.llm_host, cfg.llm_port)
     url = f"{base_url}/v1/chat/completions"
-    headers = _auth_headers(cfg.strata_api_key)
+    headers = _auth_headers(cfg.llm_api_key)
 
     owns_client = client is None
-    http = client or httpx.Client(timeout=cfg.strata_timeout_seconds)
+    http = client or httpx.Client(timeout=cfg.llm_timeout_seconds)
     try:
         model_id = _resolve_model_id(cfg, base_url, http)
         base_payload: dict[str, Any] = {
@@ -248,7 +248,7 @@ def extract_metadata(
             ],
         }
 
-        # Try strict json_schema first, falling back gracefully if Strata rejects response_format
+        # Try strict json_schema (GBNF-constrained in llama.cpp) first, falling back gracefully
         attempts: list[dict[str, Any] | None] = [
             {
                 "type": "json_schema",
@@ -282,33 +282,33 @@ def extract_metadata(
                 break
             except httpx.HTTPError as exc:
                 last_exc = exc
-                raise LLMError(f"Failed to call Strata at {url}: {exc}") from exc
+                raise LLMError(f"Failed to call llama.cpp at {url}: {exc}") from exc
 
         if body is None:
-            raise LLMError(f"Failed to call Strata at {url}: {last_exc}")
+            raise LLMError(f"Failed to call llama.cpp at {url}: {last_exc}")
     finally:
         if owns_client:
             http.close()
 
     raw_content = _extract_choice_content(body)
     if not raw_content.strip():
-        raise LLMError("Strata returned an empty response.")
+        raise LLMError("llama.cpp returned an empty response.")
 
     metadata = parse_llm_response(raw_content, cfg.categories)
     return metadata, raw_content
 
 
-def check_strata_connection(
+def check_llm_connection(
     host: str,
     port: int | None = None,
     *,
     api_key: str = "",
     client: httpx.Client | None = None,
 ) -> dict[str, Any]:
-    """Check if Strata is reachable and list available models from /v1/models."""
-    base_url = build_strata_base_url(host, port)
+    """Check if llama.cpp (llama-server) is reachable and list available models from /v1/models."""
+    base_url = build_llm_base_url(host, port)
     try:
-        models = fetch_strata_models(base_url, api_key=api_key, client=client, timeout=2.5)
+        models = fetch_llm_models(base_url, api_key=api_key, client=client, timeout=2.5)
         return {"ok": True, "base_url": base_url, "models": models, "error": ""}
     except Exception as exc:
         return {"ok": False, "base_url": base_url, "models": [], "error": str(exc)}

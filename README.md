@@ -5,7 +5,7 @@ A **100% local, privacy-first, portable** personal document processor for scanne
 ## Features
 - **Automatic Folder Watcher & Drag-and-Drop Upload**: Monitors an inbox folder for new scanned PDFs (with file-write stability checks so partial scanner writes are never read early).
 - **Local Searchable PDF OCR**: Runs `OCRmyPDF` + `Tesseract` (`deu+eng`) to embed a selectable text layer while auto-rotating and deskewing crooked scans and preserving existing digital text.
-- **Strata LLM Extraction**: Connects over your local network to a [Strata](https://github.com/Niko1221/Strata) OpenAI-compatible inference server (configurable IP/hostname, port, optional API key, and automatic or explicit model selection via `/v1/models` & `/v1/chat/completions`).
+- **llama.cpp LLM Extraction**: Connects locally or over your LAN to a [`llama.cpp` (`llama-server`)](https://github.com/ggml-org/llama.cpp) OpenAI-compatible server (default `127.0.0.1:8080`, configurable IP/hostname, port, optional `--api-key`, and automatic or explicit model selection via `/v1/models` & `/v1/chat/completions`).
 - **Auto-Filing & Review Queue**:
   - High-confidence extractions are atomically written to `<Output>/<Category>/<Year>/<YYYY-MM-DD>_<Sender>_<Subject>.pdf` (fully customizable), and the original file is deleted from the inbox **only after** the destination PDF is verified on disk.
   - Low-confidence or incomplete extractions wait in a local **Review Queue** with a split-screen inline PDF preview, editable fields, live destination path preview, and **Re-run LLM** / **Approve & File** actions.
@@ -16,11 +16,11 @@ A **100% local, privacy-first, portable** personal document processor for scanne
 ## Prerequisites & Local LLM Requirements
 
 - **OS**: Windows 10/11 (x64). No local Python, Tesseract, or admin privileges are required — `setup.bat` installs the local OCR and Python runtime automatically.
-- **LLM Server (Installed Separately)**: `setup.bat` does **not** install Strata or download LLM weights. You need a running [Strata](https://github.com/Niko1221/Strata) instance (or any OpenAI-compatible local LLM server) reachable via `localhost` or your LAN:
-  - **Required Endpoints**: `GET /v1/models` (connection test & automatic model selection) and `POST /v1/chat/completions` (optional `Authorization: Bearer` API key supported).
-  - **Recommended Model**: An instruction-following model capable of understanding German & English documents and returning JSON, with at least an **8K token context window** (DocScan trims long documents to `12,000` characters by default, falls back gracefully if strict `json_schema` is unsupported, and strips `<think>...</think>` blocks from reasoning models).
-  - **LAN / Firewall**: If Strata runs on another machine on your network, bind it to your LAN interface (`0.0.0.0`) and allow inbound access on its port (default `8080`), optionally secured with an API key.
-  - **If Strata is temporarily offline**: DocScan still creates searchable PDFs via local OCR and holds documents safely in the **Review Queue** so you can click **Re-run LLM** once Strata is reachable again.
+- **LLM Server (Installed Separately)**: `setup.bat` does **not** install `llama.cpp` or download GGUF model weights. You need a running [`llama.cpp` (`llama-server`)](https://github.com/ggml-org/llama.cpp) instance (or any OpenAI-compatible local LLM server) reachable on `127.0.0.1:8080` or over your LAN:
+  - **Required Endpoints**: `GET /v1/models` (connection test & automatic model selection) and `POST /v1/chat/completions` (optional `Authorization: Bearer` header if started with `--api-key`).
+  - **Recommended Model**: An instruction-following GGUF model capable of understanding German & English documents and returning JSON, with at least an **8K token context window** (`-c 8192` or higher; DocScan trims long documents to `12,000` characters by default, uses GBNF-backed `json_schema` with graceful fallback, and strips `<think>...</think>` blocks from reasoning models).
+  - **LAN / Firewall**: If `llama-server` runs on another machine on your network, start it with `--host 0.0.0.0 --port 8080` (optionally with `--api-key`) and allow inbound access on that port.
+  - **If `llama-server` is temporarily offline**: DocScan still creates searchable PDFs via local OCR and holds documents safely in the **Review Queue** so you can click **Re-run LLM** once `llama.cpp` is reachable again.
 
 ---
 
@@ -45,11 +45,11 @@ A **100% local, privacy-first, portable** personal document processor for scanne
    ```
    *(Pass `.\start.bat --no-browser` if you don't want the browser tab opened automatically.)*
 
-4. **Configure Strata & Folders**:
+4. **Configure llama.cpp & Folders**:
    - Open `http://127.0.0.1:8765` → **Settings**.
-   - Set your **Watch Folder**, **Output Root Folder**, **Strata Host / IP Address**, and **Strata Port** (default `8080`), then click **Test & Load Models** and **Save Settings**.
+   - Set your **Watch Folder**, **Output Root Folder**, **llama.cpp Host / IP Address** (default `127.0.0.1`), and **llama.cpp Port** (default `8080`), then click **Test & Load Models** and **Save Settings**.
 
-Once set up, the entire folder is **fully portable** — you can move or copy it to another Windows PC or USB drive and launch `start.bat` completely offline (only needing LAN access to your Strata server).
+Once set up, the entire folder is **fully portable** — you can move or copy it to another Windows PC or USB drive and launch `start.bat` completely offline (only needing local/LAN access to your `llama.cpp` server).
 
 ---
 

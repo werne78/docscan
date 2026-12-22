@@ -81,22 +81,22 @@ async function refreshHealthAndStats() {
     };
     setDot("dot-watcher", health.watcher_running ? "ok" : "warn");
     setDot("dot-ocr", health.ocr.ready ? "ok" : (health.ocr.tesseract_ok ? "warn" : "err"));
-    setDot("dot-strata", health.strata.ok && health.strata.model_available ? "ok" : (health.strata.ok ? "warn" : "err"));
-    document.getElementById("sidebar-strata-url").textContent = `Server: ${health.strata.base_url}`;
-    document.getElementById("sidebar-model-name").textContent = `Model: ${health.strata.effective_model || "auto"}`;
+    setDot("dot-llm", health.llm.ok && health.llm.model_available ? "ok" : (health.llm.ok ? "warn" : "err"));
+    document.getElementById("sidebar-llm-url").textContent = `Server: ${health.llm.base_url}`;
+    document.getElementById("sidebar-model-name").textContent = `Model: ${health.llm.effective_model || "auto"}`;
 
     const warnings = [];
     if (!health.ocr.tesseract_ok) warnings.push("Tesseract OCR not found.");
     if (health.ocr.missing_languages && health.ocr.missing_languages.length) {
       warnings.push(`Missing Tesseract language pack(s): ${health.ocr.missing_languages.join(", ")}.`);
     }
-    if (!health.strata.ok) {
-      warnings.push(`Strata is unreachable at ${health.strata.base_url} (${health.strata.error || "check IP/port in Settings"}).`);
-    } else if (!health.strata.model_available) {
-      if (health.strata.configured_model) {
-        warnings.push(`Configured model "${health.strata.configured_model}" not found on Strata.`);
+    if (!health.llm.ok) {
+      warnings.push(`llama.cpp is unreachable at ${health.llm.base_url} (${health.llm.error || "check IP/port in Settings"}).`);
+    } else if (!health.llm.model_available) {
+      if (health.llm.configured_model) {
+        warnings.push(`Configured model "${health.llm.configured_model}" not found on llama.cpp.`);
       } else {
-        warnings.push("Strata returned no available models from /v1/models.");
+        warnings.push("llama.cpp returned no available models from /v1/models.");
       }
     }
 
@@ -512,13 +512,13 @@ async function loadSettingsForm() {
     document.getElementById("cfg-delete-original").checked = !!cfg.delete_original_after_filing;
     document.getElementById("cfg-auto-watch").checked = !!cfg.auto_watch;
 
-    document.getElementById("cfg-strata-host").value = cfg.strata_host || "127.0.0.1";
-    document.getElementById("cfg-strata-port").value = cfg.strata_port || 8080;
-    document.getElementById("cfg-strata-api-key").value = cfg.strata_api_key || "";
-    document.getElementById("cfg-strata-model").value = cfg.strata_model || "";
+    document.getElementById("cfg-llm-host").value = cfg.llm_host || "127.0.0.1";
+    document.getElementById("cfg-llm-port").value = cfg.llm_port || 8080;
+    document.getElementById("cfg-llm-api-key").value = cfg.llm_api_key || "";
+    document.getElementById("cfg-llm-model").value = cfg.llm_model || "";
     document.getElementById("cfg-confidence").value = cfg.confidence_threshold;
     document.getElementById("cfg-ocr-languages").value = cfg.ocr_languages;
-    document.getElementById("cfg-strata-timeout").value = cfg.strata_timeout_seconds;
+    document.getElementById("cfg-llm-timeout").value = cfg.llm_timeout_seconds;
     document.getElementById("cfg-ocr-deskew").checked = !!cfg.ocr_deskew;
     document.getElementById("cfg-ocr-rotate").checked = !!cfg.ocr_rotate_pages;
     document.getElementById("cfg-ocr-skip-text").checked = !!cfg.ocr_skip_text;
@@ -527,23 +527,23 @@ async function loadSettingsForm() {
   }
 }
 
-document.getElementById("btn-test-strata").addEventListener("click", async () => {
-  const host = document.getElementById("cfg-strata-host").value.trim();
-  const port = document.getElementById("cfg-strata-port").value.trim();
-  const apiKey = document.getElementById("cfg-strata-api-key").value.trim();
-  const out = document.getElementById("strata-test-result");
-  out.textContent = "Testing Strata connection...";
+document.getElementById("btn-test-llm").addEventListener("click", async () => {
+  const host = document.getElementById("cfg-llm-host").value.trim();
+  const port = document.getElementById("cfg-llm-port").value.trim();
+  const apiKey = document.getElementById("cfg-llm-api-key").value.trim();
+  const out = document.getElementById("llm-test-result");
+  out.textContent = "Testing llama.cpp connection...";
   try {
     const params = new URLSearchParams();
     if (host) params.set("host", host);
     if (port) params.set("port", port);
     if (apiKey) params.set("api_key", apiKey);
-    const res = await api(`/api/strata/test?${params.toString()}`);
+    const res = await api(`/api/llm/test?${params.toString()}`);
     if (res.ok) {
       out.textContent = `Connected to ${res.base_url}! Found ${res.models.length} model(s): ${res.models.join(", ") || "none"}`;
-      const dl = document.getElementById("strata-model-list");
+      const dl = document.getElementById("llm-model-list");
       dl.innerHTML = res.models.map((m) => `<option value="${escapeHtml(m)}"></option>`).join("");
-      const modelInput = document.getElementById("cfg-strata-model");
+      const modelInput = document.getElementById("cfg-llm-model");
       if (!modelInput.value.trim() && res.models.length === 1) {
         modelInput.value = res.models[0];
       }
@@ -572,13 +572,13 @@ document.getElementById("settings-form").addEventListener("submit", async (e) =>
     categories: categories.length ? categories : ["Misc"],
     delete_original_after_filing: document.getElementById("cfg-delete-original").checked,
     auto_watch: document.getElementById("cfg-auto-watch").checked,
-    strata_host: document.getElementById("cfg-strata-host").value.trim() || "127.0.0.1",
-    strata_port: parseInt(document.getElementById("cfg-strata-port").value, 10) || 8080,
-    strata_api_key: document.getElementById("cfg-strata-api-key").value.trim(),
-    strata_model: document.getElementById("cfg-strata-model").value.trim(),
+    llm_host: document.getElementById("cfg-llm-host").value.trim() || "127.0.0.1",
+    llm_port: parseInt(document.getElementById("cfg-llm-port").value, 10) || 8080,
+    llm_api_key: document.getElementById("cfg-llm-api-key").value.trim(),
+    llm_model: document.getElementById("cfg-llm-model").value.trim(),
     confidence_threshold: parseFloat(document.getElementById("cfg-confidence").value),
     ocr_languages: document.getElementById("cfg-ocr-languages").value.trim(),
-    strata_timeout_seconds: parseInt(document.getElementById("cfg-strata-timeout").value, 10),
+    llm_timeout_seconds: parseInt(document.getElementById("cfg-llm-timeout").value, 10),
     ocr_deskew: document.getElementById("cfg-ocr-deskew").checked,
     ocr_rotate_pages: document.getElementById("cfg-ocr-rotate").checked,
     ocr_skip_text: document.getElementById("cfg-ocr-skip-text").checked,

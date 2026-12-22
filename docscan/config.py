@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import List
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 DEFAULT_CATEGORIES: List[str] = [
     "Invoices",
@@ -39,25 +39,43 @@ class AppConfig(BaseModel):
     )
     categories: List[str] = Field(default_factory=lambda: list(DEFAULT_CATEGORIES))
 
-    strata_host: str = Field(
+    llm_host: str = Field(
         default="127.0.0.1",
-        description="Strata server IP address, hostname, or URL",
+        description="llama.cpp (llama-server) IP address, hostname, or URL",
     )
-    strata_port: int = Field(
+    llm_port: int = Field(
         default=8080,
         ge=1,
         le=65535,
-        description="Strata server port number",
+        description="llama.cpp server port number",
     )
-    strata_api_key: str = Field(
+    llm_api_key: str = Field(
         default="",
-        description="Optional Bearer API key if Strata requires authentication",
+        description="Optional Bearer API key if llama-server uses --api-key",
     )
-    strata_model: str = Field(
+    llm_model: str = Field(
         default="",
-        description="Strata model ID (leave blank to auto-detect from /v1/models)",
+        description="Model ID/alias served by llama.cpp (leave blank to auto-detect from /v1/models)",
     )
-    strata_timeout_seconds: int = Field(default=180, ge=10, le=1200)
+    llm_timeout_seconds: int = Field(default=180, ge=10, le=1200)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_legacy_strata_keys(cls, data: object) -> object:
+        if not isinstance(data, dict):
+            return data
+        migrated = dict(data)
+        legacy_map = {
+            "strata_host": "llm_host",
+            "strata_port": "llm_port",
+            "strata_api_key": "llm_api_key",
+            "strata_model": "llm_model",
+            "strata_timeout_seconds": "llm_timeout_seconds",
+        }
+        for old_key, new_key in legacy_map.items():
+            if old_key in migrated and new_key not in migrated:
+                migrated[new_key] = migrated[old_key]
+        return migrated
 
     confidence_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
     ocr_languages: str = Field(default="deu+eng")
@@ -76,8 +94,8 @@ class AppConfig(BaseModel):
     auto_watch: bool = Field(default=True)
 
 
-def build_strata_base_url(host: str, port: int | None = None) -> str:
-    """Normalize a Strata IP/hostname/URL and port into a clean base URL (without trailing /v1)."""
+def build_llm_base_url(host: str, port: int | None = None) -> str:
+    """Normalize a llama.cpp IP/hostname/URL and port into a clean base URL (without trailing /v1)."""
     raw = (host or "").strip().rstrip("/")
     if not raw:
         raw = "127.0.0.1"

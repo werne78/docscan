@@ -39,8 +39,8 @@
         <div class="status-title">System Status</div>
         <div class="status-row"><span>Watcher</span><span class="dot" id="dot-watcher"></span></div>
         <div class="status-row"><span>OCR (Tesseract)</span><span class="dot" id="dot-ocr"></span></div>
-        <div class="status-row"><span>Strata LLM</span><span class="dot" id="dot-strata"></span></div>
-        <div class="status-meta" id="sidebar-strata-url">Server: —</div>
+        <div class="status-row"><span>llama.cpp LLM</span><span class="dot" id="dot-llm"></span></div>
+        <div class="status-meta" id="sidebar-llm-url">Server: —</div>
         <div class="status-meta" id="sidebar-model-name">Model: —</div>
       </div>
     </aside>
@@ -299,28 +299,28 @@
           </div>
 
           <div class="card">
-            <h3>Strata LLM &amp; OCR</h3>
+            <h3>llama.cpp LLM &amp; OCR</h3>
             <div class="form-grid">
               <label>
-                <span>Strata Host / IP Address</span>
-                <input type="text" id="cfg-strata-host" placeholder="127.0.0.1 or 192.168.1.50" />
+                <span>llama.cpp Host / IP Address</span>
+                <input type="text" id="cfg-llm-host" placeholder="127.0.0.1 or 192.168.1.50" />
               </label>
               <label>
-                <span>Strata Port</span>
-                <input type="number" id="cfg-strata-port" min="1" max="65535" placeholder="8080" />
+                <span>llama.cpp Port</span>
+                <input type="number" id="cfg-llm-port" min="1" max="65535" placeholder="8080" />
               </label>
               <label class="full-span">
-                <span>Strata API Key (optional)</span>
+                <span>API Key (optional, if started with --api-key)</span>
                 <div class="inline-field">
-                  <input type="password" id="cfg-strata-api-key" placeholder="Leave blank if Strata does not require a key" autocomplete="off" />
-                  <button type="button" class="btn btn-secondary" id="btn-test-strata">Test &amp; Load Models</button>
+                  <input type="password" id="cfg-llm-api-key" placeholder="Leave blank if llama-server does not require a key" autocomplete="off" />
+                  <button type="button" class="btn btn-secondary" id="btn-test-llm">Test &amp; Load Models</button>
                 </div>
               </label>
-              <div id="strata-test-result" class="full-span help-text"></div>
+              <div id="llm-test-result" class="full-span help-text"></div>
               <label>
-                <span>Strata Model (optional — blank for auto)</span>
-                <input type="text" id="cfg-strata-model" list="strata-model-list" placeholder="Auto-detect from /v1/models" />
-                <datalist id="strata-model-list"></datalist>
+                <span>Model (optional — blank for auto)</span>
+                <input type="text" id="cfg-llm-model" list="llm-model-list" placeholder="Auto-detect from /v1/models" />
+                <datalist id="llm-model-list"></datalist>
               </label>
               <label>
                 <span>Auto-File Confidence Threshold (0.0 – 1.0)</span>
@@ -332,7 +332,7 @@
               </label>
               <label>
                 <span>LLM Timeout (seconds)</span>
-                <input type="number" id="cfg-strata-timeout" min="15" max="1200" />
+                <input type="number" id="cfg-llm-timeout" min="15" max="1200" />
               </label>
               <label class="checkbox-row full-span">
                 <input type="checkbox" id="cfg-ocr-deskew" />

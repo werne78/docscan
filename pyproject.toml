@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "docscan"
 version = "0.1.0"
-description = "100% local personal document OCR, Strata LLM extraction, searchable PDF generation, and auto-filing app"
+description = "100% local personal document OCR, llama.cpp LLM extraction, searchable PDF generation, and auto-filing app"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168.0",
