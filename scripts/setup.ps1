@@ -21,13 +21,13 @@ $ProgressPreference = "SilentlyContinue"
 # ---------------------------------------------------------------------------
 # Pinned upstream downloads & verified SHA-256 checksums
 # ---------------------------------------------------------------------------
-$PythonVersion   = "3.12.10"
+$PythonVersion   = "3.14.11"
 $PythonUrl       = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
-$PythonSha256    = "4ACBED6DD1C744B0376E3B1CF57CE906F9DC9E95E68824584C8099A63025A3C3"
+$PythonSha256    = "52B9775FE08EB7344068FB2EA161482CD78FDCCBBE921603271CD60AAAEC5964"
 
-$UvVersion       = "0.13.12"
+$UvVersion       = "0.14.0"
 $UvUrl           = "https://github.com/astral-sh/uv/releases/download/$UvVersion/uv-x86_64-pc-windows-msvc.zip"
-$UvSha256        = "12C4AA5774D2924CBC8B9B7A6B351951F9DFC5D7F11995742ED558434114BD1D"
+$UvSha256        = "4599E5FCAB7F4EB1C1524C2EAD0A95F825971B5D32015CDC22477193B4B7E27F"
 
 $SevenZipUrl     = "https://www.7-zip.org/a/7z2409-x64.msi"
 $SevenZipSha256  = "EC6AF1EA0367D16DDE6639A89A080A524CEBC4D4BEDFE00ED0CAC4B865A918D8"
@@ -90,7 +90,7 @@ New-Item -ItemType Directory -Force -Path $WorkTmp | Out-Null
 
 try {
     # -----------------------------------------------------------------------
-    # Step 1: Standalone Embeddable Python 3.12 runtime
+    # Step 1: Standalone Embeddable Python 3.14 runtime
     # -----------------------------------------------------------------------
     $PythonExe = Join-Path $RuntimeDir "python.exe"
     if ($Force -or -not (Test-Path $PythonExe)) {

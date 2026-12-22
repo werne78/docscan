@@ -308,7 +308,7 @@ def check_strata_connection(
     """Check if Strata is reachable and list available models from /v1/models."""
     base_url = build_strata_base_url(host, port)
     try:
-        models = fetch_strata_models(base_url, api_key=api_key, client=client, timeout=5.0)
+        models = fetch_strata_models(base_url, api_key=api_key, client=client, timeout=2.5)
         return {"ok": True, "base_url": base_url, "models": models, "error": ""}
     except Exception as exc:
         return {"ok": False, "base_url": base_url, "models": [], "error": str(exc)}

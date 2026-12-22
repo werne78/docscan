@@ -9,7 +9,7 @@ A **100% local, privacy-first, portable** personal document processor for scanne
 - **Auto-Filing & Review Queue**:
   - High-confidence extractions are atomically written to `<Output>/<Category>/<Year>/<YYYY-MM-DD>_<Sender>_<Subject>.pdf` (fully customizable), and the original file is deleted from the inbox **only after** the destination PDF is verified on disk.
   - Low-confidence or incomplete extractions wait in a local **Review Queue** with a split-screen inline PDF preview, editable fields, live destination path preview, and **Re-run LLM** / **Approve & File** actions.
-- **Zero-Install Portable Setup**: One `setup.bat` command downloads a standalone Python 3.12 runtime, pinned Python packages, portable Tesseract OCR binaries, and German/English language models directly into the project folder — **no admin rights, no system Python, and no system Tesseract required**.
+- **Zero-Install Portable Setup**: One `setup.bat` command downloads a standalone Python 3.14 runtime, pinned Python packages, portable Tesseract OCR binaries, and German/English language models directly into the project folder — **no admin rights, no system Python, and no system Tesseract required**.
 
 ---
 
@@ -55,7 +55,7 @@ Once set up, the entire folder is **fully portable** — you can move or copy it
 
 ## Open-Source Licenses
 DocScan itself is released under the [MIT License](LICENSE). All downloaded runtime components are open source with permissive or weak-copyleft licenses (no AGPL dependencies):
-- **Python 3.12** (PSF-2.0), **SQLite** (Public Domain)
+- **Python 3.14** (PSF-2.0), **SQLite** (Public Domain)
 - **Tesseract OCR & `tessdata_fast`** (Apache-2.0)
 - **FastAPI, Pydantic, Pillow, AnyIO** (MIT / MIT-CMU)
 - **Uvicorn, Starlette, HTTPX, Watchdog, PyPDFium2, pdfminer.six** (BSD-3-Clause / Apache-2.0 / MIT)
