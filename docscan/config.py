@@ -89,7 +89,7 @@ class AppConfig(BaseModel):
     max_ocr_chars_for_llm: int = Field(default=12000, ge=1000, le=60000)
 
     host: str = Field(default="127.0.0.1")
-    port: int = Field(default=8765, ge=1024, le=65535)
+    port: int = Field(default=8767, ge=1024, le=65535)
     auto_watch: bool = Field(default=True)
 
 

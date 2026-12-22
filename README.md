@@ -46,7 +46,7 @@ A **100% local, privacy-first, portable** personal document processor for scanne
    *(Pass `.\start.bat --no-browser` if you don't want the browser tab opened automatically.)*
 
 4. **Configure llama.cpp & Folders**:
-   - Open `http://127.0.0.1:8765` → **Settings**.
+   - Open `http://127.0.0.1:8767` → **Settings**.
    - Set your **Watch Folder**, **Output Root Folder**, **llama.cpp Host / IP Address** (default `127.0.0.1`), and **llama.cpp Port** (default `8080`), then click **Test & Load Models** and **Save Settings**.
 
 Once set up, the entire folder is **fully portable** — you can move or copy it to another Windows PC or USB drive and launch `start.bat` completely offline (only needing local/LAN access to your `llama.cpp` server).
@@ -58,7 +58,7 @@ Once set up, the entire folder is **fully portable** — you can move or copy it
 ```text
 docscan/
 ├── setup.bat             # One-time portable installer (creates runtime/, vendor/, tessdata/, data/)
-├── start.bat             # Launches DocScan locally on http://127.0.0.1:8765
+├── start.bat             # Launches DocScan locally on http://127.0.0.1:8767
 ├── run.py                # Application entry point
 ├── requirements.txt      # Pinned runtime dependencies (binary wheels, no AGPL)
 ├── pyproject.toml        # Project metadata and pytest configuration

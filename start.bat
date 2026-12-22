@@ -24,8 +24,8 @@ if exist "tessdata" (
     set "TESSDATA_PREFIX=%~dp0tessdata"
 )
 
-echo Starting DocScan on http://127.0.0.1:8765 ...
+echo Starting DocScan on http://127.0.0.1:8767 ...
 if /I not "%~1"=="--no-browser" (
-    start "" "http://127.0.0.1:8765"
+    start "" "http://127.0.0.1:8767"
 )
 "%PYTHON_EXE%" run.py
